@@ -1,0 +1,9 @@
+이 폴더의 글꼴은 저작권자가 따로 있으며, 모양을 바꾸지 않고 웹용 형식(WOFF)으로만 묶었습니다.
+글꼴 파일만 따로 팔 수 없습니다.
+
+GmarketSansTTFMedium, GmarketSansTTFBold : 지마켓 산스, G마켓
+NanumMyeongjo-Regular, NanumMyeongjo-ExtraBold, NanumSquareRoundEB : 나눔글꼴, 네이버. SIL Open Font License 1.1
+Gaegu-Bold : 개구, 구글 폰트. SIL Open Font License 1.1
+GyeonggiBatangBold : 경기천년바탕, 경기도
+
+SIL Open Font License 전문: https://openfontlicense.org

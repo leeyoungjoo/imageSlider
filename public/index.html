@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>프로젝트 목록 - 이미지 슬라이더</title>
+<link rel="stylesheet" href="slides.css">
+<link rel="stylesheet" href="admin.css">
+<link rel="stylesheet" href="home.css">
+</head>
+<body>
+<header><h1>이미지 슬라이더</h1></header>
+<div class="shelf">
+  <div class="shelfhead"><h2>프로젝트</h2><span class="heads"><button type="button" id="load">프로젝트 불러오기</button><button type="button" class="strong" id="new">새 프로젝트</button></span></div>
+  <input type="file" id="loadFile" accept=".json" hidden>
+  <p id="webnote" class="note" hidden>사진은 업로드되지 않습니다. 고른 폴더에서 바로 읽고, 프로젝트는 이 브라우저에만 저장됩니다. 다른 컴퓨터로 옮기거나 보관하려면 [파일로 저장]을 쓰세요.</p>
+  <p id="locked" hidden><span></span><button type="button">사진 폴더 연결하기</button></p>
+  <ul id="problems" class="warn" hidden></ul>
+  <ul id="projects"></ul>
+</div>
+<div id="toast" role="status"></div>
+<dialog id="maker" aria-labelledby="makerTitle">
+  <form>
+    <div class="dialoghead"><h2 id="makerTitle">새 프로젝트</h2><button type="button" id="closeMaker">닫기</button></div>
+    <div class="makerbody">
+      <label class="field"><span>프로젝트 이름</span><input type="text" name="name" maxlength="80" placeholder="비워 두면 고른 폴더 이름을 씁니다"></label>
+      <fieldset><legend>사진 폴더</legend><p class="note">폴더를 고르면 그 안의 하위 폴더도 함께 들어갑니다.</p><ul id="choices"></ul><button type="button" id="pickFolder" hidden>내 컴퓨터에서 폴더 고르기</button></fieldset>
+    </div>
+    <div class="makerfoot"><button class="strong">만들기</button></div>
+  </form>
+</dialog>
+<script src="mode.js"></script>
+<script src="web-store.js"></script>
+<script src="web.js"></script>
+<script src="palettes.js"></script>
+<script src="slides.js"></script>
+<script src="styles-more.js"></script>
+<script src="friends.js"></script>
+<script src="styles-sunrise.js"></script>
+<script src="styles-manuscript.js"></script>
+<script src="styles-party.js"></script>
+<script src="styles-old.js"></script>
+<script src="styles-flora.js"></script>
+<script src="holo.js"></script>
+<script src="styles-glass.js"></script>
+<script src="styles-retro.js"></script>
+<script src="styles-journal.js"></script>
+<script src="styles-prom.js"></script>
+<script src="styles-office.js"></script>
+<script src="styles-neon.js"></script>
+<script src="styles-neon2.js"></script>
+<script src="styles-book.js"></script>
+<script src="styles-book2.js"></script>
+<script src="styles-postcard.js"></script>
+<script src="styles-film.js"></script>
+<script src="styles-award.js"></script>
+<script src="styles-trip.js"></script>
+<script src="styles-cinema1.js"></script>
+<script src="styles-cinema2.js"></script>
+<script src="styles-season.js"></script>
+<script src="modern-art.js"></script>
+<script src="styles-modern.js"></script>
+<script src="flower-art.js"></script>
+<script src="styles-flowerglass.js"></script>
+<script src="styles-flora2.js"></script>
+<script src="styles-sunart.js"></script>
+<script src="motion.js"></script>
+<script src="style-names.js"></script>
+<script src="home.js"></script>
+</body>
+</html>

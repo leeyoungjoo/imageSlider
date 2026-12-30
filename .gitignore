@@ -1,0 +1,9 @@
+# 사진, 프로젝트, 음악, 만든 영상은 깃허브에 올리지 않는다
+/source/
+/data/
+/_music/
+/내보내기/
+/.claude/
+/CLAUDE.md
+*.mp4
+*.slider.json

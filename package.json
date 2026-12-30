@@ -1,0 +1,7 @@
+{
+  "name": "image-slider",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": { "start": "node server.js --open", "test": "node --test" },
+  "engines": { "node": ">=20" }
+}

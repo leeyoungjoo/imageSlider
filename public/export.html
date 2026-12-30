@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>내보내기</title>
+<link rel="stylesheet" href="slides.css">
+<link rel="stylesheet" href="admin.css">
+<link rel="stylesheet" href="export.css">
+</head>
+<body>
+<header><h1>내보내기</h1><a class="button" id="back" href="./">편집 화면으로 돌아가기</a></header>
+<div class="page">
+  <div class="screen"><canvas id="canvas" width="1920" height="1080"></canvas><video id="result" controls hidden></video></div>
+  <section>
+    <h2 id="title"></h2>
+    <p id="info"></p>
+    <form id="form" hidden>
+      <label><span>형식</span><select name="kind"><option value="mp4">MP4 영상</option><option value="html">HTML 파일 (브라우저로 열기)</option></select></label>
+      <p id="hint" class="note"></p>
+      <label><span>화질</span><select name="size"><option value="1080">높음 (권장)</option><option value="720">보통 (작은 파일)</option></select></label>
+      <label class="check" id="musicRow"><input type="checkbox" name="music" checked>소리 넣기 (배경음악, 설명 음성, 효과음)</label>
+      <button class="strong big">내보내기</button>
+    </form>
+    <div id="working" hidden>
+      <progress id="bar" max="1" value="0"></progress>
+      <p id="status" role="status"></p>
+      <button type="button" id="cancel">취소</button>
+    </div>
+    <div id="done" hidden>
+      <p id="saved"></p>
+      <div class="buttons"><a class="button strong" id="view" target="_blank" hidden>열어 보기</a><button type="button" class="strong" id="open">폴더 열기</button><button type="button" id="again">다시 만들기</button></div>
+    </div>
+    <p id="error" role="alert" hidden></p>
+  </section>
+</div>
+<div id="lab" aria-hidden="true"></div>
+<script src="mode.js"></script>
+<script src="web-store.js"></script>
+<script src="web.js"></script>
+<script src="palettes.js"></script>
+<script src="slides.js"></script>
+<script src="styles-more.js"></script>
+<script src="friends.js"></script>
+<script src="styles-sunrise.js"></script>
+<script src="styles-manuscript.js"></script>
+<script src="styles-party.js"></script>
+<script src="styles-old.js"></script>
+<script src="styles-flora.js"></script>
+<script src="holo.js"></script>
+<script src="styles-glass.js"></script>
+<script src="styles-retro.js"></script>
+<script src="styles-journal.js"></script>
+<script src="styles-prom.js"></script>
+<script src="styles-office.js"></script>
+<script src="styles-neon.js"></script>
+<script src="styles-neon2.js"></script>
+<script src="styles-book.js"></script>
+<script src="styles-book2.js"></script>
+<script src="styles-postcard.js"></script>
+<script src="styles-film.js"></script>
+<script src="styles-award.js"></script>
+<script src="styles-trip.js"></script>
+<script src="styles-cinema1.js"></script>
+<script src="styles-cinema2.js"></script>
+<script src="styles-season.js"></script>
+<script src="modern-art.js"></script>
+<script src="styles-modern.js"></script>
+<script src="flower-art.js"></script>
+<script src="styles-flowerglass.js"></script>
+<script src="styles-flora2.js"></script>
+<script src="styles-sunart.js"></script>
+<script src="motion.js"></script>
+<script src="sound.js"></script>
+<script src="mp4.js"></script>
+<script src="font-cut.js"></script>
+<script src="export-html.js"></script>
+<script src="export.js"></script>
+</body>
+</html>

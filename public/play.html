@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>이미지 슬라이드</title>
+<link rel="stylesheet" href="slides.css">
+<link rel="stylesheet" href="play.css">
+</head>
+<body>
+<div id="stage" aria-live="off"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="smear" x="-10%" width="120%" y="0" height="100%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="0 0"/></filter></svg>
+<div id="start" hidden>
+  <h1 id="startTitle"></h1>
+  <p id="startInfo"></p>
+  <button id="startButton" type="button">전체 화면으로 시작</button>
+  <p class="keys">전체 화면에서는 키보드로 조작합니다.<br>스페이스: 멈춤, ← →: 이전과 다음, M: 소리, Esc: 나가기</p>
+</div>
+<div id="message" hidden></div>
+<div id="controls" role="toolbar" aria-label="재생 조작">
+  <button type="button" data-do="prev" title="이전 (←)">이전</button>
+  <button type="button" data-do="toggle" title="스페이스바">멈춤</button>
+  <button type="button" data-do="next" title="다음 (→)">다음</button>
+  <span id="count"></span>
+  <button type="button" data-do="mute" title="M">소리 끄기</button>
+  <button type="button" data-do="full" title="F">전체 화면</button>
+</div>
+<audio id="music" loop></audio>
+<script src="mode.js"></script>
+<script src="web-store.js"></script>
+<script src="web.js"></script>
+<script src="palettes.js"></script>
+<script src="slides.js"></script>
+<script src="styles-more.js"></script>
+<script src="friends.js"></script>
+<script src="styles-sunrise.js"></script>
+<script src="styles-manuscript.js"></script>
+<script src="styles-party.js"></script>
+<script src="styles-old.js"></script>
+<script src="styles-flora.js"></script>
+<script src="holo.js"></script>
+<script src="styles-glass.js"></script>
+<script src="styles-retro.js"></script>
+<script src="styles-journal.js"></script>
+<script src="styles-prom.js"></script>
+<script src="styles-office.js"></script>
+<script src="styles-neon.js"></script>
+<script src="styles-neon2.js"></script>
+<script src="styles-book.js"></script>
+<script src="styles-book2.js"></script>
+<script src="styles-postcard.js"></script>
+<script src="styles-film.js"></script>
+<script src="styles-award.js"></script>
+<script src="styles-trip.js"></script>
+<script src="styles-cinema1.js"></script>
+<script src="styles-cinema2.js"></script>
+<script src="styles-season.js"></script>
+<script src="modern-art.js"></script>
+<script src="styles-modern.js"></script>
+<script src="flower-art.js"></script>
+<script src="styles-flowerglass.js"></script>
+<script src="styles-flora2.js"></script>
+<script src="styles-sunart.js"></script>
+<script src="motion.js"></script>
+<script src="sound.js"></script>
+<script src="play.js"></script>
+</body>
+</html>

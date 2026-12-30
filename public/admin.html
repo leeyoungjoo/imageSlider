@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>이미지 슬라이더 관리자</title>
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<header>
+  <a class="back" href="./">프로젝트 목록</a>
+  <input type="text" id="projectName" aria-label="프로젝트 이름" title="프로젝트 이름을 고칠 수 있습니다" maxlength="80">
+  <span class="saved">고치면 바로 저장됩니다</span>
+  <button type="button" id="saveAs">다른 이름으로 저장</button>
+  <a class="button strong" id="playAll" target="_blank">전체 재생</a>
+</header>
+<main>
+  <nav aria-label="사진 폴더">
+    <div class="navhead"><h2 id="navTitle">source 폴더</h2><button type="button" id="refresh">새로고침</button></div>
+    <ul id="folders"></ul>
+    <button type="button" id="addFolder" hidden>사진 폴더 추가</button>
+  </nav>
+  <section id="detail" aria-live="polite"></section>
+</main>
+<div id="toast" role="status"></div>
+<dialog id="designs" aria-label="디자인 고르기"><div class="dialoghead"><h2>디자인 고르기</h2><button type="button" id="closeDesigns">닫기</button></div></dialog>
+<dialog id="musicEditor" aria-label="배경음악 편집"></dialog>
+<script src="mode.js"></script>
+<script src="web-store.js"></script>
+<script src="web.js"></script>
+<script src="style-names.js"></script>
+<script src="mp4.js"></script>
+<script src="music-editor.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+/* 무대는 높이 1080 고정, 너비는 화면 비율을 따른다. 전체를 확대·축소해 화면에 맞춘다. */
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; overflow: hidden; background: #000; color: #fff; font-family: var(--sans); }
+body.idle { cursor: none; }
+
+#stage { position: absolute; left: 50%; top: 50%; height: 1080px; overflow: hidden; transform-origin: 0 0; perspective: 2600px; }
+
+/* 시작 화면, 안내 */
+#start, #message { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 20px; padding: 24px; text-align: center; background: #e9f2ef; color: #1c3a40; word-break: keep-all; }
+#start h1 { font: 700 clamp(30px, 6vw, 84px)/1.2 var(--bold); letter-spacing: -.02em; }
+#start p { font-size: clamp(16px, 1.6vw, 24px); color: #35565c; }
+button { font: inherit; cursor: pointer; }
+#start button { margin-top: 14px; padding: 16px 34px; border: 0; border-radius: 6px; background: #ffd074; color: #1c3a40; font-size: 20px; }
+#message { font-size: 22px; line-height: 1.6; }
+#message a { color: #1f6b70; }
+:focus-visible { outline: 3px solid #ffc21a; outline-offset: 3px; }
+
+#controls { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 6px; border-radius: 8px; background: rgb(0 0 0 / .8); font-size: 15px; white-space: nowrap; transition: opacity .25s; }
+#controls button { padding: 10px 14px; border: 0; border-radius: 5px; background: none; color: #fff; }
+#controls button:hover { background: rgb(255 255 255 / .16); }
+#count { min-width: 74px; text-align: center; font-variant-numeric: tabular-nums; color: #cbd2de; }
+body.idle #controls:not(:focus-within), body.waiting #controls, body.preview #controls { opacity: 0; pointer-events: none; }
+/* 전체 화면(F11 포함)에서는 조작판을 띄우지 않는다. 키보드로 조작한다 */
+:fullscreen #controls { display: none; }
+@media (display-mode: fullscreen) { #controls { display: none; } }
+#start .keys { font-size: clamp(14px, 1.2vw, 18px); line-height: 1.7; }
+@media (max-width: 560px) { #controls { font-size: 13px; } #controls button { padding: 10px 8px; } #count { min-width: 56px; } }
