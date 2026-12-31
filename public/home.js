@@ -99,7 +99,7 @@
       input.select();
     };
     const names = p.folders.map((f) => f.split('/').pop());
-    const plain = (text, onclick) => h('button', { type: 'button', className: 'plain', textContent: text, ariaLabel: `${p.name} ${text}`, onclick });
+    const plain = (text, onclick, kind) => h('button', { type: 'button', className: kind, textContent: text, ariaLabel: `${p.name} ${text}`, onclick });
     return h('li', {}, cover, named,
       h('p', { className: 'about', title: p.folders.join('\n') }, names.length ? `폴더: ${names.slice(0, 2).join(', ')}${names.length > 2 ? ` 외 ${names.length - 2}개` : ''}` : '폴더 없음'),
       h('p', { className: 'about' }, h('span', { className: 'count' }), p.style ? `${styleNames[p.style]} 스타일` : ''),
@@ -109,18 +109,18 @@
         p.folders.length ? h('a', { className: 'button', href: link('play', p.id), target: '_blank', textContent: '재생' }) : null,
         p.folders.length ? h('a', { className: 'button', href: link('export', p.id), target: '_blank', textContent: '내보내기' }) : null,
         h('span', { className: 'gap' }),
-        plain('이름 바꾸기', rename),
-        plain('복제', attempt(async () => { const made = await api('POST', '/api/projects', { copyOf: p.id }); await load(); toast(`"${made.name}"을 만들었습니다.`); })),
+        plain('이름 바꾸기', rename, 'rename'),
+        plain('복제', attempt(async () => { const made = await api('POST', '/api/projects', { copyOf: p.id }); await load(); toast(`"${made.name}"을 만들었습니다.`); }), 'copy'),
         !p.folders.length ? null : plain('파일로 저장', attempt(async () => {
           const allowed = await FolderSave.allow(p.folders[0]);
           const file = await api('GET', `/api/projects/file?project=${p.id}`);
           const saved = await FolderSave.save(new Blob([JSON.stringify(file)], { type: 'application/json' }), p.name, p.folders[0], allowed);
           toast(`${FolderSave.where(saved)} 저장했습니다: ${saved.file}`);
-        })),
+        }), 'save'),
         plain('삭제', attempt(async () => {
           if (!confirm(`"${p.name}" 프로젝트를 완전히 삭제할까요?\n입력한 글과 화면 옵션이 지워지고 되돌릴 수 없습니다. 사진 원본은 그대로 있습니다.`)) return;
           await api('DELETE', '/api/projects', { id: p.id }); if (WEB) await WebFolders.tidy(); await load(); toast('삭제했습니다.');
-        }))));
+        }), 'remove')));
   }
   const load = attempt(async () => {
     const { projects, problems } = await api('GET', '/api/projects');
@@ -191,35 +191,22 @@
   const FIRST = '프로젝트 파일(.slider.json)이 들어 있는 사진 폴더를 고르세요.\n그 안의 프로젝트를 열고 사진도 바로 연결합니다.';
   const say = (text, found = []) => { $('#loaderText').textContent = text; $('#found').replaceChildren(...found); };
   const inLoader = (fn) => async () => { try { await fn(); } catch (e) { if (e.name !== 'AbortError') say(`열지 못했습니다. ${e.message}`); } };
-  let picked = null; // 폴더보다 먼저 고른 프로젝트 파일
   function openLoader() {
-    picked = null;
     say(FIRST);
-    $('#loadOne').hidden = false;
     loader.showModal();
   }
   const finish = async (file, here) => { await bring(file, here); loader.close(); };
   $('#closeLoader').onclick = () => loader.close();
   $('#loadFolder').onclick = inLoader(async () => {
-    // 파일을 먼저 골랐으면 그 파일이 있는 폴더에서 창이 열린다
-    const dir = await showDirectoryPicker(picked ? { mode: 'read', startIn: picked } : { id: 'photos', mode: 'read' });
-    if (picked) return finish(await picked.getFile(), await WebFolders.add(dir));
+    const dir = await showDirectoryPicker({ id: 'photos', mode: 'read' });
     const files = [];
     for await (const e of dir.values()) if (e.kind === 'file' && /\.slider\.json$/i.test(e.name)) files.push(await e.getFile());
     files.sort((a, b) => b.lastModified - a.lastModified);
-    if (!files.length) return say(`"${dir.name}" 폴더에 프로젝트 파일(.slider.json)이 없습니다.\n파일이 들어 있는 폴더를 고르거나 프로젝트 파일을 직접 고르세요.`);
+    if (!files.length) return say(`"${dir.name}" 폴더에 프로젝트 파일(.slider.json)이 없습니다.\n프로젝트 파일을 사진 폴더 안에 넣고 그 폴더를 다시 고르세요.`);
     const open = async (file) => finish(file, await WebFolders.add(dir));
     if (files.length === 1) return open(files[0]);
     say(`"${dir.name}" 폴더에 프로젝트 파일이 ${files.length}개 있습니다. 불러올 것을 고르세요.`,
       files.map((f, i) => h('li', {}, h('button', { type: 'button', textContent: f.name + (i ? '' : ' (가장 최근)'), onclick: inLoader(() => open(f)) }))));
-  });
-  $('#loadOne').onclick = inLoader(async () => {
-    const [file] = await showOpenFilePicker({ id: 'photos', types: [{ description: '프로젝트 파일', accept: { 'application/json': ['.json'] } }] });
-    const here = await WebFolders.holding(file);
-    if (here) return finish(await file.getFile(), here);
-    picked = file;
-    $('#loadOne').hidden = true;
-    say('이제 사진 폴더를 연결합니다. [사진 폴더 고르기]를 누르면 프로젝트 파일이 있는 폴더가 열립니다. 그대로 [폴더 선택]을 누르세요.');
   });
   if (WEB) {
     $('#webnote').hidden = false;

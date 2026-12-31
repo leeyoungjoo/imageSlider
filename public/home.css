@@ -17,8 +17,15 @@
 .named input { font: inherit; font-size: 18px; font-weight: 700; width: 100%; padding: 4px 9px; border: 1px solid #98a3b8; border-radius: 5px; }
 .about { color: var(--muted); font-size: 14px; }
 .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.acts .plain { padding: 2px 12px 2px 0; border-color: transparent; background: none; color: var(--muted); }
-.acts .plain:hover { color: var(--text); text-decoration: underline; }
+/* 하는 일마다 옅은 색을 달리해 구별한다 */
+.acts .rename { background: #ebe5fb; border-color: #a18fe0; color: #47359a; }
+.acts .rename:hover { background: #dbd1f8; border-color: #47359a; }
+.acts .copy { background: #d8f2ec; border-color: #5fb5a5; color: #0c5a4f; }
+.acts .copy:hover { background: #c0e8de; border-color: #0c5a4f; }
+.acts .save { background: #ffe8d1; border-color: #e39c5b; color: #82400a; }
+.acts .save:hover { background: #ffd8b3; border-color: #82400a; }
+.acts .remove { background: #fde1e6; border-color: #e18a9a; color: #9c1c36; }
+.acts .remove:hover { background: #facbd3; border-color: #9c1c36; }
 .acts .gap { flex-basis: 100%; height: 0; }
 #maker { width: min(620px, 94vw); height: fit-content; max-height: 86vh; }
 #maker form { display: flex; flex-direction: column; gap: 0; min-height: 0; }
