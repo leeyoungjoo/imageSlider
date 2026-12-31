@@ -415,24 +415,7 @@ function view(name) {
 }
 function fail(text) { $('error').textContent = text; $('error').hidden = !text; }
 
-/** 이 컴퓨터의 서버가 '내보내기' 폴더에 저장한다 */
-async function keep(blob) {
-  const res = await fetch(`api/export?name=${encodeURIComponent(project.title)}`, { method: 'POST', headers: { 'content-type': blob.type }, body: blob });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error);
-  return { file: data.file, url: `exports/${encodeURIComponent(data.file)}` };
-}
-/** 웹 방식: 브라우저가 내려받기로 저장한다. 파일은 이 컴퓨터에서 만든 것이다 */
-let lastUrl = null;
-function download(blob) {
-  if (lastUrl) URL.revokeObjectURL(lastUrl);
-  lastUrl = URL.createObjectURL(blob);
-  const d = new Date(), two = (n) => String(n).padStart(2, '0');
-  const name = project.title.replace(/[\\/:*?"<>|\x00-\x1f]/g, ' ').trim() || '슬라이드';
-  const file = `${name}_${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}_${two(d.getHours())}${two(d.getMinutes())}${two(d.getSeconds())}.${blob.type === 'text/html' ? 'html' : 'mp4'}`;
-  Object.assign(document.createElement('a'), { href: lastUrl, download: file }).click();
-  return { file, url: lastUrl };
-}
+let folder = '', lastUrl = null; // 만든 파일을 저장할 사진 폴더
 $('open').hidden = WEB;
 
 $('form').addEventListener('submit', async (e) => {
@@ -443,15 +426,20 @@ $('form').addEventListener('submit', async (e) => {
   const my = (job = { cancelled: false });
   fail('');
   view('working');
+  $('bar').value = 0;
+  $('status').textContent = WEB ? '브라우저가 사진 폴더에 저장해도 되는지 물으면 허용해 주세요' : '준비하고 있습니다';
+  const allowed = await FolderSave.allow(folder);
   try {
     const { blob, skipped } = await (html ? renderHtml : render)(options, (v, text) => {
       $('bar').value = v;
       $('status').textContent = text;
       document.title = `${Math.round(v * 100)}% 내보내는 중`;
     }, () => { if (my.cancelled) throw new Error('cancelled'); });
-    const data = await (WEB ? download : keep)(blob);
-    $('saved').textContent = `${WEB ? '브라우저의 다운로드 폴더에' : "'내보내기' 폴더에"} 저장했습니다: ${data.file} (${(blob.size / 1e6).toFixed(0)}MB)${skipped ? ` 열 수 없는 사진 ${skipped}장은 뺐습니다.` : ''}`;
-    $(html ? 'view' : 'result')[html ? 'href' : 'src'] = data.url;
+    const data = await FolderSave.save(blob, project.title, folder, allowed);
+    if (lastUrl) URL.revokeObjectURL(lastUrl);
+    lastUrl = WEB || !html ? URL.createObjectURL(blob) : null;
+    $('saved').textContent = `${FolderSave.where(data)} 저장했습니다: ${data.file} (${(blob.size / 1e6).toFixed(0)}MB)${skipped ? ` 열 수 없는 사진 ${skipped}장은 뺐습니다.` : ''}`;
+    $(html ? 'view' : 'result')[html ? 'href' : 'src'] = lastUrl ?? `exports/${[...folder.split('/'), data.file].map(encodeURIComponent).join('/')}`;
     document.title = '내보내기 완료';
     view('done');
   } catch (err) {
@@ -466,7 +454,7 @@ $('form').kind.onchange = () => { $('hint').textContent = HINTS[$('form').kind.v
 $('form').kind.onchange();
 $('cancel').onclick = () => { if (job) job.cancelled = true; };
 $('again').onclick = () => { $('result').removeAttribute('src'); view('form'); };
-$('open').onclick = () => fetch('api/export/open', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }).catch(() => fail('폴더를 열지 못했습니다.'));
+$('open').onclick = () => fetch('api/export/open', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ folder }) }).catch(() => fail('폴더를 열지 못했습니다.'));
 addEventListener('beforeunload', (e) => { if (job) e.preventDefault(); });
 
 (async () => {
@@ -474,6 +462,7 @@ addEventListener('beforeunload', (e) => { if (job) e.preventDefault(); });
     const from = params.get('project');
     if (from) $('back').href = `admin.html?project=${encodeURIComponent(from)}${params.get('show') ? `#${encodeURIComponent(params.get('show'))}` : ''}`;
     project = await fetchSlides(params.get('show'));
+    folder = params.get('show') || (await (await fetch('api/projects')).json()).projects.find((p) => p.id === from)?.folders[0] || '';
     await measureVoices(project.list);
     $('title').textContent = project.title;
     if (!project.list.length) return fail('이 폴더에는 내보낼 화면이 없습니다.');

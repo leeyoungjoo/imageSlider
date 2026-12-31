@@ -111,12 +111,11 @@
         h('span', { className: 'gap' }),
         plain('이름 바꾸기', rename),
         plain('복제', attempt(async () => { const made = await api('POST', '/api/projects', { copyOf: p.id }); await load(); toast(`"${made.name}"을 만들었습니다.`); })),
-        plain('파일로 저장', attempt(async () => {
+        !p.folders.length ? null : plain('파일로 저장', attempt(async () => {
+          const allowed = await FolderSave.allow(p.folders[0]);
           const file = await api('GET', `/api/projects/file?project=${p.id}`);
-          const url = URL.createObjectURL(new Blob([JSON.stringify(file)], { type: 'application/json' }));
-          h('a', { href: url, download: `${p.name.replace(/[\\/:*?"<>|]/g, ' ').trim()}.slider.json` }).click();
-          setTimeout(() => URL.revokeObjectURL(url), 60000);
-          toast('프로젝트를 파일로 저장했습니다. 사진은 들어 있지 않습니다.');
+          const saved = await FolderSave.save(new Blob([JSON.stringify(file)], { type: 'application/json' }), p.name, p.folders[0], allowed);
+          toast(`${FolderSave.where(saved)} 저장했습니다: ${saved.file}`);
         })),
         plain('삭제', attempt(async () => {
           if (!confirm(`"${p.name}" 프로젝트를 완전히 삭제할까요?\n입력한 글과 화면 옵션이 지워지고 되돌릴 수 없습니다. 사진 원본은 그대로 있습니다.`)) return;

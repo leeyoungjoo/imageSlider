@@ -18,7 +18,6 @@ const PUBLIC = path.join(__dirname, 'public');
 const FONT_FILES = new Set(['GmarketSansTTFMedium.woff', 'GmarketSansTTFBold.woff', 'NanumMyeongjo-Regular.woff', 'NanumMyeongjo-ExtraBold.woff',
   'NanumSquareRoundEB.woff', 'GyeonggiBatangBold.woff', 'Gaegu-Bold.woff', 'Jalnan2TTF.ttf']);
 const FONT_DIRS = [path.join(PUBLIC, 'fonts'), path.join(process.env.LOCALAPPDATA || '', 'Microsoft', 'Windows', 'Fonts'), path.join(process.env.WINDIR || 'C:\\Windows', 'Fonts')];
-const EXPORTS = path.resolve(process.env.SLIDER_EXPORTS || path.join(__dirname, '내보내기'));
 const MUSIC_DIR = path.join(path.dirname(CONFIG), 'music');
 // 어느 프로젝트에서나 고를 수 있는 음악을 넣어 두는 폴더
 const LIBRARY = path.resolve(process.env.SLIDER_MUSIC || path.join(__dirname, '_music'));
@@ -135,6 +134,13 @@ async function readBody(req, limit = 1e5) {
   try { return JSON.parse(Buffer.concat(chunks).toString('utf8')) || {}; } catch { throw new HttpError(400, 'JSON 형식이 올바르지 않습니다.'); }
 }
 
+/** 만든 파일을 저장할 사진 폴더. source 안에 이미 있는 폴더만 된다 */
+async function photoFolder(rel) {
+  const dir = path.join(SOURCE, safeRel(rel));
+  if (!(await fsp.stat(dir).catch(() => null))?.isDirectory()) throw new HttpError(404, '저장할 사진 폴더를 찾을 수 없습니다.');
+  return dir;
+}
+
 function sendJson(res, status, data) {
   res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
   res.end(JSON.stringify(data));
@@ -204,30 +210,29 @@ async function handle(req, res) {
   }
   if (route === 'POST /api/export') {
     // 둘 다 다른 사이트에서 몰래 보낼 수 없는 형식이라 그대로 확인 수단이 된다
-    const ext = { 'video/mp4': 'mp4', 'text/html': 'html' }[req.headers['content-type']];
-    if (!ext) throw new HttpError(415, 'MP4 또는 HTML 파일만 저장합니다.');
+    const ext = { 'video/mp4': 'mp4', 'text/html': 'html', 'application/json': 'slider.json' }[req.headers['content-type']];
+    if (!ext) throw new HttpError(415, 'MP4, HTML, 프로젝트 파일만 저장합니다.');
+    const dir = await photoFolder(url.searchParams.get('folder'));
     const base = (url.searchParams.get('name') || '').normalize('NFC').replace(/[\\/:*?"<>|\x00-\x1f]/g, ' ').replace(/^[. ]+|[. ]+$/g, '').slice(0, 80) || '슬라이드';
     const d = new Date();
     const two = (n) => String(n).padStart(2, '0');
     const stamp = `${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}_${two(d.getHours())}${two(d.getMinutes())}${two(d.getSeconds())}`;
     const file = `${base}_${stamp}.${ext}`;
-    await fsp.mkdir(EXPORTS, { recursive: true });
-    const temp = path.join(EXPORTS, `${file}.part`);
+    const temp = path.join(dir, `${file}.part`);
     try {
       await pipelineAsync(req, fs.createWriteStream(temp));
-      await fsp.rename(temp, path.join(EXPORTS, file));
+      await fsp.rename(temp, path.join(dir, file));
     } catch (e) {
       await fsp.rm(temp, { force: true });
       if (e.code === 'ENOSPC') throw new HttpError(507, '디스크 공간이 부족해 파일을 저장하지 못했습니다.');
       throw e;
     }
-    return sendJson(res, 200, { file, folder: EXPORTS });
+    return sendJson(res, 200, { file });
   }
   if (route === 'POST /api/export/open') {
-    await readBody(req);
-    await fsp.mkdir(EXPORTS, { recursive: true });
-    if (process.platform === 'win32') spawn('explorer.exe', [EXPORTS], { stdio: 'ignore', detached: true }).unref();
-    return sendJson(res, 200, { folder: EXPORTS });
+    const dir = await photoFolder((await readBody(req)).folder);
+    if (process.platform === 'win32') spawn('explorer.exe', [dir], { stdio: 'ignore', detached: true }).unref();
+    return sendJson(res, 200, { ok: true });
   }
   if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, '지원하지 않는 요청입니다.');
   if (p.startsWith('/media/')) {
@@ -248,12 +253,12 @@ async function handle(req, res) {
     return sendFile(req, res, found, 'no-cache');
   }
   if (p.startsWith('/exports/')) {
-    let name;
-    try { name = decodeURIComponent(p.slice(9)); } catch { name = ''; }
-    if (!/\.(mp4|html)$/i.test(name) || path.basename(name) !== name || /[\\/:]/.test(name)) throw new HttpError(404, '파일을 찾을 수 없습니다.');
+    let name = '';
+    try { name = safeRel(decodeURIComponent(p.slice(9))); } catch {}
+    if (!/\.html$/i.test(name)) throw new HttpError(404, '파일을 찾을 수 없습니다.');
     // 내보낸 HTML 은 관리자에 손댈 수 없도록 격리해서 연다
-    if (/\.html$/i.test(name)) res.setHeader('content-security-policy', 'sandbox allow-scripts');
-    return sendFile(req, res, path.join(EXPORTS, name), 'no-cache');
+    res.setHeader('content-security-policy', 'sandbox allow-scripts');
+    return sendFile(req, res, path.join(SOURCE, name), 'no-cache');
   }
   // 웹에 올린 것이 아니라 이 컴퓨터의 서버임을 화면에 알린다
   if (p === '/mode.js') { res.writeHead(200, { 'content-type': TYPES['.js'], 'cache-control': 'no-store' }); return res.end('const WEB = false;\n'); }

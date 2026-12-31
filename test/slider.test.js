@@ -228,6 +228,12 @@ test('프로젝트: 옛 설정 옮기기, 따로 저장, 복제, 삭제', async 
     assert.equal((await call('POST', '/api/projects', { folders: ['../밖'] })).status, 400);
     assert.equal((await call('GET', '/api/playlist')).status, 400);
     assert.equal((await call('GET', '/api/playlist?project=../settings')).status, 400);
+    // 만든 파일은 고른 사진 폴더 안에 저장된다
+    const put = (folder) => fetch(`http://127.0.0.1:${server.address().port}/api/export?name=${encodeURIComponent('여름')}&folder=${encodeURIComponent(folder)}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+    const { file: kept } = await (await put('1_가/나')).json();
+    assert.match(kept, /^여름_\d{8}_\d{6}\.slider\.json$/);
+    assert.equal(fs.readFileSync(path.join(dir, 'source/1_가/나', kept), 'utf8'), '{}');
+    assert.deepEqual([(await put('../data')).status, (await put('없는 폴더')).status], [400, 404]);
     // _music 폴더의 음악
     assert.deepEqual((await call('GET', `/api/admin?project=${made.id}`)).library, ['@library/노래.mp3']);
     const tune = async () => { const { shows: [s] } = await call('GET', `/api/playlist?project=${made.id}&show=${encodeURIComponent('다')}`); return [s.settings.music, s.playMusic, s.warnings.length]; };
