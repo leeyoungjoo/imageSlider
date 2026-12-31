@@ -334,16 +334,5 @@ $('#save').onclick = attempt(async () => {
     toast(`${FolderSave.where(saved)} 저장했습니다: ${saved.file}`);
   } finally { button.disabled = false; }
 });
-$('#saveAs').onclick = attempt(async () => {
-  const made = await api('POST', '/api/projects', { copyOf: PROJECT });
-  location.href = `admin.html?project=${made.id}&copied${location.hash}`;
-});
 $('#refresh').onclick = load;
-load().then(() => {
-  if (!new URLSearchParams(location.search).has('copied') || !state.project.name) return;
-  // 방금 다른 이름으로 저장했으면 이름부터 고칠 수 있게 한다
-  history.replaceState(null, '', page('admin') + location.hash);
-  $('#projectName').focus();
-  $('#projectName').select();
-  toast('새 프로젝트로 저장했습니다. 위에서 이름을 고치세요. 원래 프로젝트는 그대로 있습니다.');
-});
+load();
