@@ -48,6 +48,11 @@ const WebFolders = {
 };
 
 /** 만든 파일을 프로젝트의 사진 폴더 안에 저장한다. 폴더에 쓸 수 없으면 브라우저의 다운로드 폴더로 내려받는다 */
+const sameProject = async (dir, file, id) => {
+  let old;
+  try { old = await dir.getFileHandle(file); } catch (e) { if (e.name === 'NotFoundError') return true; throw e; }
+  try { return JSON.parse(await (await old.getFile()).text()).id === id; } catch { return false; }
+};
 const FolderSave = {
   /** 웹 방식: 폴더에 저장해도 되는지 브라우저가 묻는다. 단추를 누른 바로 그때 불러야 한다 */
   async allow(folder) {
@@ -57,28 +62,31 @@ const FolderSave = {
       return !!root && (await root.requestPermission?.({ mode: 'readwrite' }) ?? 'granted') === 'granted';
     } catch { return false; }
   },
-  /** 저장한 이름과 곳을 돌려준다. folder 가 비면 다운로드 폴더에 저장한 것이다 */
-  async save(blob, title, folder, allowed) {
+  /** 저장한 이름과 곳을 돌려준다. folder 가 비면 다운로드 폴더에 저장한 것이다. id 를 주면 같은 프로젝트의 파일을 덮어쓴다 */
+  async save(blob, title, folder, allowed, id = '') {
     if (!WEB) {
-      const res = await fetch(`api/export?name=${encodeURIComponent(title)}&folder=${encodeURIComponent(folder)}`, { method: 'POST', headers: { 'content-type': blob.type }, body: blob });
+      const res = await fetch(`api/export?name=${encodeURIComponent(title)}&folder=${encodeURIComponent(folder)}&id=${id}`, { method: 'POST', headers: { 'content-type': blob.type }, body: blob });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
       return { file: data.file, folder };
     }
     const d = new Date(), two = (n) => String(n).padStart(2, '0');
     const ext = { 'text/html': 'html', 'application/json': 'slider.json' }[blob.type] || 'mp4';
-    const file = `${title.normalize('NFC').replace(/[\\/:*?"<>|\x00-\x1f]/g, ' ').replace(/^[. ]+|[. ]+$/g, '').slice(0, 80) || '슬라이드'}_${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}_${two(d.getHours())}${two(d.getMinutes())}${two(d.getSeconds())}.${ext}`;
+    const base = title.normalize('NFC').replace(/[\\/:*?"<>|\x00-\x1f]/g, ' ').replace(/^[. ]+|[. ]+$/g, '').slice(0, 80) || '슬라이드';
+    let file = id ? `${base}.${ext}` : `${base}_${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}_${two(d.getHours())}${two(d.getMinutes())}${two(d.getSeconds())}.${ext}`;
     if (allowed) {
       let dir = null;
       try {
         const [top, ...rest] = folder.split('/');
         dir = await WebStore.get('roots', top);
         for (const name of rest) dir = await dir.getDirectoryHandle(name);
+        // 이름이 같아도 다른 프로젝트의 파일이면 건드리지 않고 (2), (3)을 붙인다
+        for (let i = 2; id && !await sameProject(dir, file, id); i++) file = `${base} (${i}).${ext}`;
         const out = await (await dir.getFileHandle(file, { create: true })).createWritable();
         await out.write(blob);
         await out.close();
         return { file, folder };
-      } catch (e) { console.warn(e); await dir?.removeEntry(file).catch(() => {}); }
+      } catch (e) { console.warn(e); if (!id) await dir?.removeEntry(file).catch(() => {}); }
     }
     const url = URL.createObjectURL(blob);
     Object.assign(document.createElement('a'), { href: url, download: file }).click();

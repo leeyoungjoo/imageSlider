@@ -383,7 +383,8 @@ function createApi(env) {
     const music = {};
     for (const ref of musicRefs(project)) if (await env.music.has(ref)) music[ref] = await env.music.read(ref);
     const { name, shows, texts, pages } = project;
-    return { app: 'image-slider', version: 1, project: { name, shows, texts, pages }, music };
+    // id 가 같은 파일은 [저장하기]가 덮어쓴다. 불러온 프로젝트는 불러온 파일에 이어서 저장한다
+    return { app: 'image-slider', version: 1, id: project.fileId || project.id, project: { name, shows, texts, pages }, music };
   }
   /**
    * 프로젝트 파일이 놓인 폴더 here 를 사진 폴더로 삼는다. 파일에 적힌 경로를 지금 경로로 바꾸는 함수를 돌려준다.
@@ -421,6 +422,7 @@ function createApi(env) {
     const place = await relocate(from.shows.slice(0, 500), file.here);
     const at = (ref) => moved.get(ref) || place(ref);
     const made = newProject(projectName(from.name) || '불러온 프로젝트');
+    if (/^[0-9a-f-]{36}$/.test(file.id)) made.fileId = file.id;
     made.shows = from.shows.slice(0, 500).map(({ path, settings: s = {} }) => ({
       path: place(safeRel(path)),
       settings: cleanSettings({ ...s, music: at(s.music), mixFile: at(s.mixFile), ...(Array.isArray(s.tracks) && { tracks: s.tracks.map((t) => ({ ...t, src: at(t?.src) })) }) }),
@@ -454,6 +456,7 @@ function createApi(env) {
           if (body.copyOf !== undefined) {
             const from = await readProject(body.copyOf);
             Object.assign(made, structuredClone(from), { id: made.id, created: made.created, updated: made.updated, name: made.name || `${from.name} 복사본` });
+            delete made.fileId;
           } else {
             const picked = Array.isArray(body.folders) ? body.folders.slice(0, 500).map(safeRel) : [];
             for (const rel of picked) await addShow(made, rel);

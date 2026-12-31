@@ -233,6 +233,10 @@ test('프로젝트: 옛 설정 옮기기, 따로 저장, 복제, 삭제', async 
     const { file: kept } = await (await put('1_가/나')).json();
     assert.match(kept, /^여름_\d{8}_\d{6}\.slider\.json$/);
     assert.equal(fs.readFileSync(path.join(dir, 'source/1_가/나', kept), 'utf8'), '{}');
+    // [저장하기]는 같은 프로젝트의 파일만 덮어쓴다
+    const keep = async (id, text) => (await (await fetch(`http://127.0.0.1:${server.address().port}/api/export?name=a&folder=${encodeURIComponent('다')}&id=${id}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id, text }) })).json()).file;
+    assert.deepEqual([await keep('one', 1), await keep('two', 1), await keep('one', 2)], ['a.slider.json', 'a (2).slider.json', 'a.slider.json']);
+    assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'source/다/a.slider.json'), 'utf8')).text, 2);
     assert.deepEqual([(await put('../data')).status, (await put('없는 폴더')).status], [400, 404]);
     // _music 폴더의 음악
     assert.deepEqual((await call('GET', `/api/admin?project=${made.id}`)).library, ['@library/노래.mp3']);

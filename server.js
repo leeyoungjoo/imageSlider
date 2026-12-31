@@ -231,8 +231,16 @@ async function handle(req, res) {
     const d = new Date();
     const two = (n) => String(n).padStart(2, '0');
     const stamp = `${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}_${two(d.getHours())}${two(d.getMinutes())}${two(d.getSeconds())}`;
-    const file = `${base}_${stamp}.${ext}`;
-    const temp = path.join(dir, `${file}.part`);
+    // [저장하기]는 같은 프로젝트의 파일을 덮어쓴다. 이름이 같아도 다른 프로젝트의 파일이면 (2), (3)을 붙인다
+    const id = ext === 'slider.json' && url.searchParams.get('id');
+    const mine = async (name) => {
+      const old = await fsp.readFile(path.join(dir, name), 'utf8').catch((e) => { if (e.code === 'ENOENT') return null; throw e; });
+      if (old === null) return true;
+      try { return JSON.parse(old).id === id; } catch { return false; }
+    };
+    let file = id ? `${base}.${ext}` : `${base}_${stamp}.${ext}`;
+    for (let i = 2; id && !await mine(file); i++) file = `${base} (${i}).${ext}`;
+    const temp = path.join(dir, `${file}.${randomUUID()}.part`);
     try {
       await pipelineAsync(req, fs.createWriteStream(temp));
       await fsp.rename(temp, path.join(dir, file));

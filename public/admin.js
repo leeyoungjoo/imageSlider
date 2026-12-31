@@ -15,7 +15,16 @@ let state = { project: {}, library: [], folders: [], shows: [] };
 let selected = decodeURIComponent(location.hash.slice(1)) || null;
 let drawn = 0;
 
-async function api(method, url, body) {
+/** 아직 끝나지 않은 저장. [저장하기]는 이것들이 끝난 뒤의 내용을 담는다 */
+const saving = new Set();
+function api(...a) {
+  const job = request(...a);
+  saving.add(job);
+  const over = () => saving.delete(job);
+  job.then(over, over);
+  return job;
+}
+async function request(method, url, body) {
   let res;
   try {
     await appReady;
@@ -311,6 +320,20 @@ $('#projectName').onchange = attempt(async (e) => {
   } finally { drawProject(); }
 });
 $('#projectName').onkeydown = (e) => { if (e.key === 'Enter' && !e.isComposing) e.target.blur(); };
+$('#save').onclick = attempt(async () => {
+  const button = $('#save');
+  if (button.disabled) return;
+  const folder = state.shows.find((s) => !state.shows.some((o) => s.path.startsWith(`${o.path}/`)))?.path;
+  if (!folder) return toast('사진 폴더를 먼저 등록하세요.');
+  button.disabled = true;
+  try {
+    const allowed = await FolderSave.allow(folder);
+    while (saving.size) await Promise.allSettled(saving);
+    const file = await api('GET', '/api/projects/file');
+    const saved = await FolderSave.save(new Blob([JSON.stringify(file)], { type: 'application/json' }), file.project.name, folder, allowed, file.id);
+    toast(`${FolderSave.where(saved)} 저장했습니다: ${saved.file}`);
+  } finally { button.disabled = false; }
+});
 $('#saveAs').onclick = attempt(async () => {
   const made = await api('POST', '/api/projects', { copyOf: PROJECT });
   location.href = `admin.html?project=${made.id}&copied${location.hash}`;
