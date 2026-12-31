@@ -214,7 +214,7 @@ const CHOICES = {
   easing: ['auto', 'linear', 'easeIn', 'easeOut', 'easeInOut', 'spring', 'ramp'],
 };
 const DEFAULTS = {
-  style: 'auto', motion: 'auto', camera: 'auto', entrance: 'auto', easing: 'auto', transition: 'auto', beat: true, sfx: false, seconds: 6, textSeconds: 9, zoom: true, loop: true, music: 'auto', volume: 60,
+  style: 'auto', motion: 'auto', camera: 'auto', entrance: 'auto', easing: 'auto', transition: 'auto', beat: false, sfx: false, seconds: 6, textSeconds: 9, zoom: true, loop: true, music: 'auto', volume: 60,
 };
 /** 저장된 설정에 기본값을 채운다. 없어진 스타일이 남아 있으면 '모두 섞기'로 보여 준다 */
 function fullSettings(saved) {
