@@ -11,8 +11,12 @@ const WebFolders = {
   async pick(as) {
     let handle;
     try { handle = await showDirectoryPicker({ id: 'photos', mode: 'read' }); } catch (e) { if (e.name === 'AbortError') return null; throw e; }
+    if (as) { navigator.storage?.persist?.().catch(() => {}); await WebStore.put('roots', handle, as); return as; }
+    return this.add(handle);
+  },
+  /** 폴더를 기억하고 이 브라우저에서 부를 이름을 돌려준다 */
+  async add(handle) {
     navigator.storage?.persist?.().catch(() => {});
-    if (as) { await WebStore.put('roots', handle, as); return as; }
     const names = await WebStore.keys('roots');
     for (const n of names) if (await (await WebStore.get('roots', n)).isSameEntry(handle)) { await WebStore.put('roots', handle, n); return n; }
     const base = handle.name.replace(/[\\/:]/g, '').trim() || '사진';
@@ -20,6 +24,14 @@ const WebFolders = {
     for (let i = 2; names.includes(name); i++) name = `${base} (${i})`;
     await WebStore.put('roots', handle, name);
     return name;
+  },
+  /** 이미 아는 폴더 안에 있는 파일이면 그 파일이 있는 폴더 */
+  async holding(file) {
+    for (const n of await WebStore.keys('roots')) {
+      const way = await (await WebStore.get('roots', n)).resolve(file).catch(() => null);
+      if (way) return [n, ...way.slice(0, -1)].join('/');
+    }
+    return null;
   },
   /** 폴더 이름들 가운데 허락이 필요한 것과 아직 모르는 것 */
   async check(names) {

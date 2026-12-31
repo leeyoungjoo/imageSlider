@@ -385,6 +385,28 @@ function createApi(env) {
     const { name, shows, texts, pages } = project;
     return { app: 'image-slider', version: 1, project: { name, shows, texts, pages }, music };
   }
+  /**
+   * 프로젝트 파일이 놓인 폴더 here 를 사진 폴더로 삼는다. 파일에 적힌 경로를 지금 경로로 바꾸는 함수를 돌려준다.
+   * 폴더 이름이 바뀌었거나 다른 곳으로 옮겨졌어도 문구와 설정이 따라간다
+   */
+  async function relocate(shows, here) {
+    const last = (rel) => rel.split('/').pop();
+    const tops = topShows(shows.map((s) => ({ path: safeRel(s.path) }))).map((s) => s.path);
+    if (!here || !tops.length) return (rel) => rel;
+    here = safeRel(here);
+    // 이미 제자리에 있다 (하위 폴더에 넣어 둔 것도)
+    if (tops.some((t) => here === t || here.startsWith(`${t}/`))) return (rel) => rel;
+    const inside = new Set((await env.files.list(here).catch(() => [])).filter((e) => e.dir).map((e) => e.name.normalize('NFC')));
+    const moves = new Map();
+    const same = tops.find((t) => last(t) === last(here));
+    if (same) moves.set(same, here);
+    else for (const t of tops) if (inside.has(last(t).normalize('NFC'))) moves.set(t, `${here}/${last(t)}`); // 사진 폴더들을 담은 폴더에 있다
+    if (!moves.size) moves.set(tops[0], here);
+    return (rel) => {
+      for (const [from, to] of moves) if (rel === from || rel?.startsWith?.(`${from}/`)) return to + rel.slice(from.length);
+      return rel;
+    };
+  }
   async function fromFile(file) {
     const from = file?.project;
     if (file?.app !== 'image-slider' || !Array.isArray(from?.shows)) throw new HttpError(400, '이미지 슬라이더의 프로젝트 파일이 아닙니다.');
@@ -396,18 +418,19 @@ function createApi(env) {
       const kind = own.kind === 'edit' ? 'edit' : 'music';
       moved.set(ref, await env.music.save(kind, await freeMusicName(kind, own.name, env.music.has), data));
     }
-    const at = (ref) => moved.get(ref) || ref;
+    const place = await relocate(from.shows.slice(0, 500), file.here);
+    const at = (ref) => moved.get(ref) || place(ref);
     const made = newProject(projectName(from.name) || '불러온 프로젝트');
     made.shows = from.shows.slice(0, 500).map(({ path, settings: s = {} }) => ({
-      path: safeRel(path),
+      path: place(safeRel(path)),
       settings: cleanSettings({ ...s, music: at(s.music), mixFile: at(s.mixFile), ...(Array.isArray(s.tracks) && { tracks: s.tracks.map((t) => ({ ...t, src: at(t?.src) })) }) }),
     }));
     for (const [src, t] of Object.entries(from.texts || {})) {
       const title = cleanText(t?.title, 300);
-      made.texts[safeRel(src)] = { ...(title !== undefined && { title }), sub: cleanText(t?.sub, 3000) ?? '' };
+      made.texts[place(safeRel(src))] = { ...(title !== undefined && { title }), sub: cleanText(t?.sub, 3000) ?? '' };
     }
     made.pages = (Array.isArray(from.pages) ? from.pages : []).map((x) => ({
-      id: crypto.randomUUID(), folder: safeRel(x.folder), before: ['start', 'end'].includes(x.before) ? x.before : safeRel(x.before),
+      id: crypto.randomUUID(), folder: place(safeRel(x.folder)), before: ['start', 'end'].includes(x.before) ? x.before : place(safeRel(x.before)),
       title: cleanText(x.title, 300) ?? '', sub: cleanText(x.sub, 3000) ?? '' }));
     made.imported = made.shows.map((s) => s.path);
     await writeProject(made);

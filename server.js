@@ -134,6 +134,19 @@ async function readBody(req, limit = 1e5) {
   try { return JSON.parse(Buffer.concat(chunks).toString('utf8')) || {}; } catch { throw new HttpError(400, 'JSON 형식이 올바르지 않습니다.'); }
 }
 
+/** 불러온 프로젝트 파일이 source 안의 어느 폴더에 있는지 이름으로 찾는다. 없으면 null */
+async function folderOf(name) {
+  if (typeof name !== 'string' || !name) return null;
+  const list = lister(SOURCE);
+  const look = async (rel) => {
+    const entries = await list(rel).catch(() => []);
+    if (rel && entries.some((e) => !e.dir && e.name.normalize('NFC') === name.normalize('NFC'))) return rel;
+    for (const e of entries) if (e.dir) { const found = await look(rel ? `${rel}/${e.name}` : e.name); if (found) return found; }
+    return null;
+  };
+  return look('');
+}
+
 /** 만든 파일을 저장할 사진 폴더. source 안에 이미 있는 폴더만 된다 */
 async function photoFolder(rel) {
   const dir = path.join(SOURCE, safeRel(rel));
@@ -182,6 +195,7 @@ async function handle(req, res) {
   if (p.startsWith('/api/') && !['/api/export', '/api/export/open'].includes(p) && route !== 'POST /api/music') {
     // 프로젝트 파일에는 음악이 담겨 있어 크다
     const body = req.method === 'GET' ? undefined : await readBody(req, p === '/api/projects/file' ? 500e6 : undefined);
+    if (route === 'POST /api/projects/file') body.here = await folderOf(body.fileName);
     const data = await api.handle(req.method, p, url.searchParams, body);
     if (data === undefined) throw new HttpError(405, '지원하지 않는 요청입니다.');
     return sendJson(res, 200, route === 'GET /api/projects' ? { ...data, source: SOURCE } : data);

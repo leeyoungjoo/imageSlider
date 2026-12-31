@@ -249,7 +249,14 @@ test('프로젝트: 옛 설정 옮기기, 따로 저장, 복제, 삭제', async 
     assert.notEqual(back.id, copy.id);
     assert.deepEqual(await see(back.id), await see(copy.id));
     assert.equal((await call('POST', '/api/projects/file', { app: '다른 것' })).status, 400);
-    await call('DELETE', '/api/projects', { id: back.id });
+    // 프로젝트 파일이 있는 폴더가 사진 폴더가 된다. 폴더 이름이 바뀌었어도 문구가 따라간다
+    fs.cpSync(path.join(dir, 'source/1_가'), path.join(dir, 'source/모음/새 이름'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'source/모음/새 이름/내 것.slider.json'), '');
+    const moved = await call('POST', '/api/projects/file', { ...file, fileName: '내 것.slider.json' });
+    assert.deepEqual(moved.folders, ['모음/새 이름']);
+    assert.deepEqual(await see(moved.id), await see(copy.id));
+    assert.deepEqual((await call('POST', '/api/projects/file', { ...file, fileName: '없는 것.slider.json' })).folders, ['1_가']);
+    for (const p of (await call('GET', '/api/projects')).projects) if (p.id !== first.id && p.id !== made.id && p.id !== copy.id) await call('DELETE', '/api/projects', { id: p.id });
     await call('DELETE', '/api/projects', { id: copy.id });
     assert.deepEqual((await call('GET', '/api/projects')).projects.length, 2);
     assert.equal((await call('GET', `/api/admin?project=${copy.id}`)).status, 404);

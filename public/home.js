@@ -171,16 +171,55 @@
   });
 
   /* ---------- 파일에서 불러오기, 웹 방식 ---------- */
-  $('#load').onclick = () => $('#loadFile').click();
+  /** here = 파일이 있는 사진 폴더 (웹 방식). 시작.bat 방식은 서버가 파일 이름으로 찾는다 */
+  async function bring(file, here) {
+    let data;
+    try { data = JSON.parse(await file.text()); } catch { throw new Error('이미지 슬라이더의 프로젝트 파일이 아닙니다.'); }
+    const made = await api('POST', '/api/projects/file', { ...data, fileName: file.name, here });
+    await load();
+    toast(`프로젝트를 불러왔습니다: ${made.name}, 사진 폴더: ${made.folders.map((f) => f.split('/').pop()).join(', ') || '없음'}`);
+  }
+  $('#load').onclick = () => (WEB ? openLoader() : $('#loadFile').click());
   $('#loadFile').onchange = attempt(async (e) => {
     const [file] = e.target.files;
     e.target.value = '';
-    if (!file) return;
-    let data;
-    try { data = JSON.parse(await file.text()); } catch { throw new Error('이미지 슬라이더의 프로젝트 파일이 아닙니다.'); }
-    const made = await api('POST', '/api/projects/file', data);
-    await load();
-    toast(`"${made.name}"을 불러왔습니다.${WEB ? ' [열기]를 누르고 사진 폴더를 골라 주세요.' : ''}`);
+    if (file) await bring(file);
+  });
+
+  // 브라우저는 고른 파일이 어느 폴더에 있는지 알려 주지 않으므로, 웹 방식에서는 폴더를 고르고 그 안의 파일을 찾는다
+  const loader = $('#loader');
+  const FIRST = '프로젝트 파일(.slider.json)이 들어 있는 사진 폴더를 고르세요.\n그 안의 프로젝트를 열고 사진도 바로 연결합니다.';
+  const say = (text, found = []) => { $('#loaderText').textContent = text; $('#found').replaceChildren(...found); };
+  const inLoader = (fn) => async () => { try { await fn(); } catch (e) { if (e.name !== 'AbortError') say(`열지 못했습니다. ${e.message}`); } };
+  let picked = null; // 폴더보다 먼저 고른 프로젝트 파일
+  function openLoader() {
+    picked = null;
+    say(FIRST);
+    $('#loadOne').hidden = false;
+    loader.showModal();
+  }
+  const finish = async (file, here) => { await bring(file, here); loader.close(); };
+  $('#closeLoader').onclick = () => loader.close();
+  $('#loadFolder').onclick = inLoader(async () => {
+    // 파일을 먼저 골랐으면 그 파일이 있는 폴더에서 창이 열린다
+    const dir = await showDirectoryPicker(picked ? { mode: 'read', startIn: picked } : { id: 'photos', mode: 'read' });
+    if (picked) return finish(await picked.getFile(), await WebFolders.add(dir));
+    const files = [];
+    for await (const e of dir.values()) if (e.kind === 'file' && /\.slider\.json$/i.test(e.name)) files.push(await e.getFile());
+    files.sort((a, b) => b.lastModified - a.lastModified);
+    if (!files.length) return say(`"${dir.name}" 폴더에 프로젝트 파일(.slider.json)이 없습니다.\n파일이 들어 있는 폴더를 고르거나 프로젝트 파일을 직접 고르세요.`);
+    const open = async (file) => finish(file, await WebFolders.add(dir));
+    if (files.length === 1) return open(files[0]);
+    say(`"${dir.name}" 폴더에 프로젝트 파일이 ${files.length}개 있습니다. 불러올 것을 고르세요.`,
+      files.map((f, i) => h('li', {}, h('button', { type: 'button', textContent: f.name + (i ? '' : ' (가장 최근)'), onclick: inLoader(() => open(f)) }))));
+  });
+  $('#loadOne').onclick = inLoader(async () => {
+    const [file] = await showOpenFilePicker({ id: 'photos', types: [{ description: '프로젝트 파일', accept: { 'application/json': ['.json'] } }] });
+    const here = await WebFolders.holding(file);
+    if (here) return finish(await file.getFile(), here);
+    picked = file;
+    $('#loadOne').hidden = true;
+    say('이제 사진 폴더를 연결합니다. [사진 폴더 고르기]를 누르면 프로젝트 파일이 있는 폴더가 열립니다. 그대로 [폴더 선택]을 누르세요.');
   });
   if (WEB) {
     $('#webnote').hidden = false;
